@@ -1,5 +1,5 @@
 # Sistema de Gestión de Atenciones Médicas
-Examen final IS-388 · UNSCH · 2026-II. API REST para programar, consultar, actualizar y eliminar atenciones médicas con tres perfiles de acceso. Incluye datos ficticios y una colección de verificación repetible.
+
 
 ## 1. Requisitos
 JDK 25, Maven 3.9.x (verificado con 3.9.11) y PostgreSQL 16 para el perfil principal. Para la prueba en memoria basta Java y Maven. Comprueba que `java -version` y `mvn -version` indiquen JDK 25. Postman Desktop o Newman son clientes opcionales.
