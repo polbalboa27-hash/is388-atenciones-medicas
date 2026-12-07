@@ -1,0 +1,934 @@
+{
+  "info": {
+    "name": "IS388 · Gestión de atenciones médicas",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwtToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "jwtToken",
+      "value": ""
+    },
+    {
+      "key": "fechaCita",
+      "value": ""
+    },
+    {
+      "key": "atencionId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Listado sin token",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/atenciones",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Clave incorrecta",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"admin\",\n  \"contrasena\": \"no-valida\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login · admin",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"admin\",\n  \"contrasena\": \"Practica14!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Rol correcto\", () => pm.expect(pm.response.json().rol === \"ROLE_ADMIN\").to.equal(true));",
+              "pm.collectionVariables.set(\"jwtToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Paginación y orden",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/atenciones?page=0&size=2&sort=fecha,asc",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Página de dos filas ordenadas\", () => pm.expect(pm.response.json().contenido.length === 2 && pm.response.json().contenido[0].fecha <= pm.response.json().contenido[1].fecha).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Campo de orden inválido",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/atenciones?sort=desconocido,asc",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rango invertido",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/atenciones/buscar?inicio=2030-05-01T00:00:00&fin=2030-04-01T00:00:00",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login · paciente",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"paciente\",\n  \"contrasena\": \"Practica14!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Rol correcto\", () => pm.expect(pm.response.json().rol === \"ROLE_PACIENTE\").to.equal(true));",
+              "pm.collectionVariables.set(\"jwtToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Agenda de Rosa",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/atenciones/mias",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Cada atención pertenece al paciente\", () => pm.expect(pm.response.json().contenido.length >= 2 && pm.response.json().contenido.every(a => a.pacienteId === 1)).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listado global denegado",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/atenciones",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alta denegada al paciente",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/atenciones",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fecha\": \"{{fechaCita}}\",\n  \"motivo\": \"Control de laboratorio\",\n  \"pacienteId\": 1,\n  \"medicoId\": 2,\n  \"estado\": \"PROGRAMADA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login · paciente2",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"paciente2\",\n  \"contrasena\": \"Practica14!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Rol correcto\", () => pm.expect(pm.response.json().rol === \"ROLE_PACIENTE\").to.equal(true));",
+              "pm.collectionVariables.set(\"jwtToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Agenda de Luis",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/atenciones/mias",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Cada atención pertenece al paciente\", () => pm.expect(pm.response.json().contenido.length >= 2 && pm.response.json().contenido.every(a => a.pacienteId === 2)).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login · medico",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"medico\",\n  \"contrasena\": \"Practica14!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Rol correcto\", () => pm.expect(pm.response.json().rol === \"ROLE_MEDICO\").to.equal(true));",
+              "pm.collectionVariables.set(\"jwtToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Crear atención · médico",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/atenciones",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fecha\": \"{{fechaCita}}\",\n  \"motivo\": \"Control de laboratorio\",\n  \"pacienteId\": 1,\n  \"medicoId\": 2,\n  \"estado\": \"PROGRAMADA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const fecha = new Date(Date.now() + 30*86400000);",
+              "pm.collectionVariables.set(\"fechaCita\", fecha.toISOString().slice(0, 23));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"atencionId\",pm.response.json().id);",
+              "pm.test(\"Location del recurso\", () => pm.expect(pm.response.headers.get(\"Location\").endsWith(\"/\"+pm.response.json().id)).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Turno duplicado",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/atenciones",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fecha\": \"{{fechaCita}}\",\n  \"motivo\": \"Control de laboratorio\",\n  \"pacienteId\": 1,\n  \"medicoId\": 2,\n  \"estado\": \"PROGRAMADA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Motivo en blanco",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/atenciones",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fecha\": \"{{fechaCita}}\",\n  \"motivo\": \" \",\n  \"pacienteId\": 1,\n  \"medicoId\": 2,\n  \"estado\": \"PROGRAMADA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Indica campo motivo\", () => pm.expect(\"motivo\" in pm.response.json().campos).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fecha pasada",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/atenciones",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fecha\": \"2000-01-01T09:00:00\",\n  \"motivo\": \"Control de laboratorio\",\n  \"pacienteId\": 1,\n  \"medicoId\": 2,\n  \"estado\": \"PROGRAMADA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Paciente inexistente",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/atenciones",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fecha\": \"{{fechaCita}}\",\n  \"motivo\": \"Control de laboratorio\",\n  \"pacienteId\": 999999,\n  \"medicoId\": 2,\n  \"estado\": \"PROGRAMADA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Empleado sin rol médico",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/atenciones",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fecha\": \"{{fechaCita}}\",\n  \"motivo\": \"Control de laboratorio\",\n  \"pacienteId\": 1,\n  \"medicoId\": 1,\n  \"estado\": \"PROGRAMADA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Actualizar · médico",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/atenciones/{{atencionId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fecha\": \"{{fechaCita}}\",\n  \"motivo\": \"Control de laboratorio\",\n  \"pacienteId\": 1,\n  \"medicoId\": 2,\n  \"estado\": \"ATENDIDA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Atención actualizada\", () => pm.expect(pm.response.json().estado === \"ATENDIDA\").to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Borrado denegado al médico",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/atenciones/{{atencionId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login · admin",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"admin\",\n  \"contrasena\": \"Practica14!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Rol correcto\", () => pm.expect(pm.response.json().rol === \"ROLE_ADMIN\").to.equal(true));",
+              "pm.collectionVariables.set(\"jwtToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "JPQL · rango inclusivo",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/atenciones/buscar?inicio={{fechaCita}}&fin={{fechaCita}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Incluye el instante exacto\", () => pm.expect(pm.response.json().contenido.some(a => a.id === pm.collectionVariables.get(\"atencionId\"))).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "JPQL · médico y estado",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/atenciones/medico/2?estado=ATENDIDA",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Coinciden médico y estado\", () => pm.expect(pm.response.json().contenido.length > 0 && pm.response.json().contenido.every(a => a.medicoId === 2 && a.estado === \"ATENDIDA\")).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Actualizar · administrador",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/atenciones/{{atencionId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fecha\": \"{{fechaCita}}\",\n  \"motivo\": \"Control de laboratorio\",\n  \"pacienteId\": 1,\n  \"medicoId\": 2,\n  \"estado\": \"CANCELADA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Eliminar · administrador",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/atenciones/{{atencionId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verificar eliminación",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/atenciones/{{atencionId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fecha\": \"{{fechaCita}}\",\n  \"motivo\": \"Control de laboratorio\",\n  \"pacienteId\": 1,\n  \"medicoId\": 2,\n  \"estado\": \"PROGRAMADA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Crear atención · administrador",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/atenciones",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fecha\": \"{{fechaCita}}\",\n  \"motivo\": \"Control de laboratorio\",\n  \"pacienteId\": 1,\n  \"medicoId\": 2,\n  \"estado\": \"PROGRAMADA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"atencionId\",pm.response.json().id);",
+              "pm.test(\"Location del recurso\", () => pm.expect(pm.response.headers.get(\"Location\").endsWith(\"/\"+pm.response.json().id)).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Limpiar registro de prueba",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/atenciones/{{atencionId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login · medico2",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"medico2\",\n  \"contrasena\": \"Practica14!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Rol correcto\", () => pm.expect(pm.response.json().rol === \"ROLE_MEDICO\").to.equal(true));",
+              "pm.collectionVariables.set(\"jwtToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consulta clínica global denegada",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/atenciones/medico/2?estado=ATENDIDA",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
