@@ -109,7 +109,5 @@ La fecha enviada en POST o PUT debe ser presente o futura. PUT reemplaza los dat
 npx --yes newman@6 run postman_collection.json
 ```
 
-## 8. Entrega académica
-Consulta docs/GIT.md para la secuencia de commits, docs/INFORME.md para el esquema de Classroom y docs/evidencias para las figuras y resultados. El informe Word desarrolla las decisiones y explica qué verifica cada prueba.
 
-El paquete de entrega incluye un historial Git local. Para restaurarlo, desde la carpeta descomprimida ejecuta `git clone historial.bundle atenciones-git` y entra a `atenciones-git`. En esa copia, cambia el remoto con `git remote set-url origin https://github.com/TU_USUARIO/TU_REPOSITORIO.git` antes de publicar. La carpeta clinica/ permite trabajar directamente con los mismos archivos.
+
